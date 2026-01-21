@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<parameters>
+
+    <!-- Connection details -->
+    <type>MARIADB</type>
+    <driver>org.mariadb.jdbc.Driver</driver>
+    <url>jdbc:mariadb://localhost:3306/benchbase?useServerPrepStmts&amp;allowPublicKeyRetrieval=true&amp;useSSL=false</url>
+    <username>admin</username>
+    <password>password</password>
+    <isolation>TRANSACTION_SERIALIZABLE</isolation>
+    <batchsize>128</batchsize>
+
+    <querycount>1000000</querycount>
+    <dbrows>1000000</dbrows>
+    <scalefactor>1</scalefactor>
+
+    <!-- Custom parameters for updateonly -->
+    <updatesPerTxn>1</updatesPerTxn>
+    <hotspotPercent>0</hotspotPercent>
+    <hotspotRows>10000</hotspotRows>
+
+    <!-- The workload -->
+    <terminals>1</terminals>
+    <works>
+        <work>
+            <time>2000000000</time>
+            <rate>unlimited</rate>
+            <weights>100</weights>
+        </work>
+    </works>
+
+    <!-- updateonly Procedures declaration -->
+    <transactiontypes>
+        <transactiontype>
+            <name>UpdateRow</name>
+        </transactiontype>
+    </transactiontypes>
+</parameters>
