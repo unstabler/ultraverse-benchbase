@@ -11,9 +11,16 @@ DROP TABLE IF EXISTS stock;
 DROP TABLE IF EXISTS item;
 DROP TABLE IF EXISTS warehouse;
 
-DROP TABLE IF EXISTS __ULTRAVERSE_PROCEDURE_HINT;
+-- Ultraverse Procedure Hint Table
+-- This BLACKHOLE table captures procedure call information for retroactive operation tracking
 
-CREATE TABLE __ULTRAVERSE_PROCEDURE_HINT(callinfo VARCHAR(512) DEFAULT NULL) ENGINE = BLACKHOLE;
+CREATE TABLE IF NOT EXISTS __ULTRAVERSE_PROCEDURE_HINT (
+    callid BIGINT UNSIGNED NOT NULL,
+    procname VARCHAR(255) NOT NULL,
+    args VARCHAR(4096),
+    vars VARCHAR(4096),
+    PRIMARY KEY (callid)
+) ENGINE = BLACKHOLE;
 
 CREATE TABLE warehouse (
     w_id       int            NOT NULL,
@@ -165,7 +172,7 @@ DROP FUNCTION IF EXISTS RandomNumber;
 DELIMITER //
 CREATE FUNCTION RandomNumber(minval INT, maxval INT) RETURNS FLOAT
 BEGIN
-  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('RandomNumber');
+
   RETURN FLOOR(RAND()*(maxval - minval + 1)) + minval;
 END//
 DELIMITER ;
@@ -174,7 +181,7 @@ DROP FUNCTION IF EXISTS NonUniformRandom;
 DELIMITER //
 CREATE FUNCTION NonUniformRandom(a INT, c INT, minval INT, maxval INT) RETURNS FLOAT
 BEGIN
-  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('NonUniformRandom');
+
   RETURN (((randomNumber(0, a) | randomNumber(minval, maxval)) + c) MOD (maxval - minval + 1)) + minval;
 END//
 DELIMITER ;
@@ -201,19 +208,18 @@ NewOrder_Label:BEGIN
   DECLARE var_d_next_o_id INT DEFAULT -1;
   DECLARE var_i_price DECIMAL(5, 2);
 
-    DECLARE __ultraverse_callinfo VARCHAR(512) DEFAULT JSON_ARRAY(
-        UUID_SHORT(), 'NewOrder',
-        var_w_id, var_c_id, var_d_id, var_o_ol_cnt, var_ol_supply_w_id
-    );
 
-  --INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('NewOrder');
+
+  -- INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('NewOrder');
 
   IF ((SELECT COUNT(*) FROM customer
   WHERE C_W_ID = var_w_id AND C_D_ID = var_d_id AND C_ID = var_c_id) < 1) THEN
     SELECT "Error: the customer is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewOrder', JSON_OBJECT('var_w_id', var_w_id, 'var_c_id', var_c_id, 'var_d_id', var_d_id, 'var_o_ol_cnt', var_o_ol_cnt, 'var_ol_supply_w_id', var_ol_supply_w_id), JSON_OBJECT('var_s_quantity', var_s_quantity, 'var_o_all_local', var_o_all_local, 'var_d_next_o_id', var_d_next_o_id, 'var_loop_cnt', var_loop_cnt, 'var_i_id', var_i_id, 'var_ol_quantity', var_ol_quantity, 'var_s_dist_info', var_s_dist_info, 'var_s_remote_cnt_increment', var_s_remote_cnt_increment, 'var_i_price', var_i_price));
     LEAVE NewOrder_Label;
   ELSEIF ((SELECT COUNT(*) FROM warehouse WHERE W_ID = var_w_id) < 1) THEN
     SELECT "Error: the warehouse is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewOrder', JSON_OBJECT('var_w_id', var_w_id, 'var_c_id', var_c_id, 'var_d_id', var_d_id, 'var_o_ol_cnt', var_o_ol_cnt, 'var_ol_supply_w_id', var_ol_supply_w_id), JSON_OBJECT('var_loop_cnt', var_loop_cnt, 'var_i_id', var_i_id, 'var_ol_quantity', var_ol_quantity, 'var_s_dist_info', var_s_dist_info, 'var_s_remote_cnt_increment', var_s_remote_cnt_increment, 'var_i_price', var_i_price, 'var_s_quantity', var_s_quantity, 'var_o_all_local', var_o_all_local, 'var_d_next_o_id', var_d_next_o_id));
     LEAVE NewOrder_Label;
   END IF;
 
@@ -221,6 +227,7 @@ NewOrder_Label:BEGIN
 
   IF var_d_next_o_id = -1 THEN
     SELECT "Error: the district is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewOrder', JSON_OBJECT('var_w_id', var_w_id, 'var_c_id', var_c_id, 'var_d_id', var_d_id, 'var_o_ol_cnt', var_o_ol_cnt, 'var_ol_supply_w_id', var_ol_supply_w_id), JSON_OBJECT('var_loop_cnt', var_loop_cnt, 'var_i_id', var_i_id, 'var_ol_quantity', var_ol_quantity, 'var_s_dist_info', var_s_dist_info, 'var_s_remote_cnt_increment', var_s_remote_cnt_increment, 'var_i_price', var_i_price, 'var_s_quantity', var_s_quantity, 'var_o_all_local', var_o_all_local, 'var_d_next_o_id', var_d_next_o_id));
     LEAVE NewOrder_Label;
   END IF;
 
@@ -260,7 +267,8 @@ NewOrder_Label:BEGIN
 
     SET var_loop_cnt := var_loop_cnt + 1;
   END WHILE;
-    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callinfo) VALUES (__ultraverse_callinfo);
+
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewOrder', JSON_OBJECT('var_w_id', var_w_id, 'var_c_id', var_c_id, 'var_d_id', var_d_id, 'var_o_ol_cnt', var_o_ol_cnt, 'var_ol_supply_w_id', var_ol_supply_w_id), JSON_OBJECT('var_s_remote_cnt_increment', var_s_remote_cnt_increment, 'var_i_price', var_i_price, 'var_s_quantity', var_s_quantity, 'var_o_all_local', var_o_all_local, 'var_d_next_o_id', var_d_next_o_id, 'var_loop_cnt', var_loop_cnt, 'var_i_id', var_i_id, 'var_ol_quantity', var_ol_quantity, 'var_s_dist_info', var_s_dist_info));
 END//
 DELIMITER ;
 
@@ -286,18 +294,16 @@ Payment_Label:BEGIN
   DECLARE var_c_data VARCHAR(500);
   DECLARE var_c_credit VARCHAR(2);
 
-    DECLARE __ultraverse_callinfo VARCHAR(512) DEFAULT JSON_ARRAY(
-        UUID_SHORT(), 'Payment',
-        var_d_id, var_customerDistrictID, var_customerWarehouseID, var_c_id, var_paymentAmount
-    );
 
-  --INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('Payment');
+
+  -- INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('Payment');
 
 
   SELECT W_NAME INTO var_w_name FROM warehouse WHERE W_ID = var_w_id;
 
   IF (var_w_name IS NULL) THEN
     SELECT "Error: w_id is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'Payment', JSON_OBJECT('var_w_id', var_w_id, 'var_d_id', var_d_id, 'var_customerDistrictID', var_customerDistrictID, 'var_customerWarehouseID', var_customerWarehouseID, 'var_c_id', var_c_id, 'var_paymentAmount', var_paymentAmount), JSON_OBJECT('var_c_credit', var_c_credit, 'var_w_name', var_w_name, 'var_d_name', var_d_name, 'var_x', var_x, 'var_c_balance', var_c_balance, 'var_c_ytd_payment', var_c_ytd_payment, 'var_c_payment_cnt', var_c_payment_cnt, 'var_c_data', var_c_data));
     LEAVE Payment_Label;
   END IF;
 
@@ -308,6 +314,7 @@ Payment_Label:BEGIN
 
   IF (var_d_name IS NULL) THEN
     SELECT "Error: d_id is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'Payment', JSON_OBJECT('var_w_id', var_w_id, 'var_d_id', var_d_id, 'var_customerDistrictID', var_customerDistrictID, 'var_customerWarehouseID', var_customerWarehouseID, 'var_c_id', var_c_id, 'var_paymentAmount', var_paymentAmount), JSON_OBJECT('var_c_balance', var_c_balance, 'var_c_ytd_payment', var_c_ytd_payment, 'var_c_payment_cnt', var_c_payment_cnt, 'var_c_data', var_c_data, 'var_c_credit', var_c_credit, 'var_w_name', var_w_name, 'var_d_name', var_d_name, 'var_x', var_x));
     LEAVE Payment_Label;
   END IF;
 
@@ -319,6 +326,7 @@ Payment_Label:BEGIN
 
   IF (var_c_payment_cnt = -1) THEN
     SELECT "Error: paid customer is not found";
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'Payment', JSON_OBJECT('var_w_id', var_w_id, 'var_d_id', var_d_id, 'var_customerDistrictID', var_customerDistrictID, 'var_customerWarehouseID', var_customerWarehouseID, 'var_c_id', var_c_id, 'var_paymentAmount', var_paymentAmount), JSON_OBJECT('var_c_balance', var_c_balance, 'var_c_ytd_payment', var_c_ytd_payment, 'var_c_payment_cnt', var_c_payment_cnt, 'var_c_data', var_c_data, 'var_c_credit', var_c_credit, 'var_w_name', var_w_name, 'var_d_name', var_d_name, 'var_x', var_x));
     LEAVE Payment_Label;
   END IF;
   
@@ -342,7 +350,8 @@ Payment_Label:BEGIN
   
   INSERT INTO history (H_C_D_ID, H_C_W_ID, H_C_ID, H_D_ID, H_W_ID, H_DATE, H_AMOUNT, H_DATA) VALUES (var_customerDistrictID, var_customerWarehouseID, var_c_id, var_d_id, var_w_id, CURRENT_TIMESTAMP(), var_paymentAmount, CONCAT(var_w_name, '  ', var_d_name));
 
-    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callinfo) VALUES (__ultraverse_callinfo);
+
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'Payment', JSON_OBJECT('var_w_id', var_w_id, 'var_d_id', var_d_id, 'var_customerDistrictID', var_customerDistrictID, 'var_customerWarehouseID', var_customerWarehouseID, 'var_c_id', var_c_id, 'var_paymentAmount', var_paymentAmount), JSON_OBJECT('var_c_credit', var_c_credit, 'var_w_name', var_w_name, 'var_d_name', var_d_name, 'var_x', var_x, 'var_c_balance', var_c_balance, 'var_c_ytd_payment', var_c_ytd_payment, 'var_c_payment_cnt', var_c_payment_cnt, 'var_c_data', var_c_data));
 END//
 DELIMITER ;
 
@@ -363,12 +372,9 @@ Delivery_Label:BEGIN
   DECLARE var_o_carrier_id INT;
   DECLARE var_ol_total DECIMAL(8, 2);  
 
-    DECLARE __ultraverse_callinfo VARCHAR(512) DEFAULT JSON_ARRAY(
-        UUID_SHORT(), 'Delivery',
-        var_w_id, var_terminalDistrictLowerID, var_terminalDistrictUpperID, va_o_carrier_id
-    );
 
-  --INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('Delivery');
+
+  -- INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (procname) VALUES ('Delivery');
 
   SET var_o_carrier_id := RandomNumber(1, 10);
   
@@ -405,6 +411,7 @@ Delivery_Label:BEGIN
     SET var_d_id := var_d_id + 1;
   END WHILE;
 
-    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callinfo) VALUES (__ultraverse_callinfo);
+
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'Delivery', JSON_OBJECT('var_w_id', var_w_id, 'var_terminalDistrictLowerID', var_terminalDistrictLowerID, 'var_terminalDistrictUpperID', var_terminalDistrictUpperID, 'va_o_carrier_id', va_o_carrier_id), JSON_OBJECT('var_ol_total', var_ol_total, 'var_d_id', var_d_id, 'var_no_o_id', var_no_o_id, 'var_o_c_id', var_o_c_id, 'var_o_carrier_id', var_o_carrier_id));
 END//
 DELIMITER ;

@@ -14,6 +14,18 @@ DROP TABLE IF EXISTS airport CASCADE;
 DROP TABLE IF EXISTS airline CASCADE;
 DROP TABLE IF EXISTS country CASCADE;
 
+-- Ultraverse Procedure Hint Table
+-- This BLACKHOLE table captures procedure call information for retroactive operation tracking
+
+CREATE TABLE IF NOT EXISTS __ULTRAVERSE_PROCEDURE_HINT (
+    callid BIGINT UNSIGNED NOT NULL,
+    procname VARCHAR(255) NOT NULL,
+    args VARCHAR(4096),
+    vars VARCHAR(4096),
+    PRIMARY KEY (callid)
+) ENGINE = BLACKHOLE;
+
+
 -- 
 -- CONFIG_PROFILE
 --
@@ -308,6 +320,7 @@ UpdateCustomer_Label:BEGIN
 
    IF var_c_id IS NULL THEN
       SELECT "c_id is not found";
+      INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateCustomer', JSON_OBJECT('var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_attr0', var_attr0, 'var_attr1', var_attr1), JSON_OBJECT('var_c_base_ap_id', var_c_base_ap_id));
       LEAVE UpdateCustomer_Label;      
    END IF;
 
@@ -315,6 +328,7 @@ UpdateCustomer_Label:BEGIN
 
    IF var_c_base_ap_id = -1 THEN
       SELECT "c_base_ap_id is not found";
+      INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateCustomer', JSON_OBJECT('var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_attr0', var_attr0, 'var_attr1', var_attr1), JSON_OBJECT('var_c_base_ap_id', var_c_base_ap_id));
       LEAVE UpdateCustomer_Label;      
    END IF;
 
@@ -324,6 +338,7 @@ UpdateCustomer_Label:BEGIN
 
    UPDATE frequent_flyer SET ff_iattr00 = var_attr0, ff_iattr01 = var_attr1 WHERE ff_c_id = var_c_id AND ff_al_id IN (SELECT ff_al_id FROM (SELECT ff_al_id FROM frequent_flyer WHERE ff_c_id = var_c_id) AS frequent_flyer_alias);
 
+   INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateCustomer', JSON_OBJECT('var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_attr0', var_attr0, 'var_attr1', var_attr1), JSON_OBJECT('var_c_base_ap_id', var_c_base_ap_id));
 END//
 DELIMITER ;
 
@@ -360,6 +375,7 @@ SELECT  F_AL_ID, F_SEATS_LEFT INTO var_airline_id, var_seats_left
 
 IF var_seats_left = -1 THEN
   SELECT "Error: no seats available";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_c_id', var_c_id, 'var_f_id', var_f_id, 'var_seatnum', var_seatnum, 'var_price', var_price, 'var_attr0', var_attr0, 'var_attr1', var_attr1, 'var_attr2', var_attr2, 'var_attr3', var_attr3, 'var_attr4', var_attr4, 'var_attr5', var_attr5, 'var_attr6', var_attr6, 'var_attr7', var_attr7, 'var_attr8', var_attr8), JSON_OBJECT('var_found', var_found, 'var_taken_seat_r_id', var_taken_seat_r_id, 'var_airline_id', var_airline_id, 'var_seats_left', var_seats_left));
   LEAVE NewReservation_Label;
 END IF;
 
@@ -368,6 +384,7 @@ SELECT  R_ID INTO var_taken_seat_r_id FROM reservation
 
 IF var_taken_seat_r_id != -1 THEN
   SELECT "Error: this seat is already taken by another customer";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_c_id', var_c_id, 'var_f_id', var_f_id, 'var_seatnum', var_seatnum, 'var_price', var_price, 'var_attr0', var_attr0, 'var_attr1', var_attr1, 'var_attr2', var_attr2, 'var_attr3', var_attr3, 'var_attr4', var_attr4, 'var_attr5', var_attr5, 'var_attr6', var_attr6, 'var_attr7', var_attr7, 'var_attr8', var_attr8), JSON_OBJECT('var_seats_left', var_seats_left, 'var_found', var_found, 'var_taken_seat_r_id', var_taken_seat_r_id, 'var_airline_id', var_airline_id));
   LEAVE NewReservation_Label;
 END IF;
 
@@ -376,6 +393,7 @@ SELECT  R_ID INTO var_found FROM reservation
 
 IF var_found != -1 THEN
   SELECT "Error: this customer already has a seat on this flight";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_c_id', var_c_id, 'var_f_id', var_f_id, 'var_seatnum', var_seatnum, 'var_price', var_price, 'var_attr0', var_attr0, 'var_attr1', var_attr1, 'var_attr2', var_attr2, 'var_attr3', var_attr3, 'var_attr4', var_attr4, 'var_attr5', var_attr5, 'var_attr6', var_attr6, 'var_attr7', var_attr7, 'var_attr8', var_attr8), JSON_OBJECT('var_seats_left', var_seats_left, 'var_found', var_found, 'var_taken_seat_r_id', var_taken_seat_r_id, 'var_airline_id', var_airline_id));
   LEAVE NewReservation_Label;
 END IF;
 
@@ -385,6 +403,7 @@ SELECT  C_BASE_AP_ID INTO var_found
 
 IF var_found = -1 THEN
   SELECT "Error: customer not found";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_c_id', var_c_id, 'var_f_id', var_f_id, 'var_seatnum', var_seatnum, 'var_price', var_price, 'var_attr0', var_attr0, 'var_attr1', var_attr1, 'var_attr2', var_attr2, 'var_attr3', var_attr3, 'var_attr4', var_attr4, 'var_attr5', var_attr5, 'var_attr6', var_attr6, 'var_attr7', var_attr7, 'var_attr8', var_attr8), JSON_OBJECT('var_airline_id', var_airline_id, 'var_seats_left', var_seats_left, 'var_found', var_found, 'var_taken_seat_r_id', var_taken_seat_r_id));
   LEAVE NewReservation_Label;
 END IF;
 
@@ -402,11 +421,12 @@ UPDATE frequent_flyer
   SET FF_IATTR10 = FF_IATTR10 + 1, FF_IATTR11 = var_attr4, FF_IATTR12 = var_attr5, FF_IATTR13 = var_attr6, FF_IATTR14 = var_attr7
   WHERE FF_C_ID = var_c_id AND FF_AL_ID = var_airline_id;  
 
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'NewReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_c_id', var_c_id, 'var_f_id', var_f_id, 'var_seatnum', var_seatnum, 'var_price', var_price, 'var_attr0', var_attr0, 'var_attr1', var_attr1, 'var_attr2', var_attr2, 'var_attr3', var_attr3, 'var_attr4', var_attr4, 'var_attr5', var_attr5, 'var_attr6', var_attr6, 'var_attr7', var_attr7, 'var_attr8', var_attr8), JSON_OBJECT('var_airline_id', var_airline_id, 'var_seats_left', var_seats_left, 'var_found', var_found, 'var_taken_seat_r_id', var_taken_seat_r_id));
 END//
 DELIMITER ;
 
 
------ UpdateReservation transaction (procedure)
+-- UpdateReservation transaction (procedure)
 
 DROP PROCEDURE IF EXISTS UpdateReservation;
 DELIMITER //
@@ -424,6 +444,7 @@ SELECT  R_ID INTO var_check_r_id FROM reservation WHERE R_F_ID = var_f_id AND R_
 
 IF var_check_r_id != -1 THEN
   SELECT "Error: The seat is already taken by another customer";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_seatnum', var_seatnum, 'var_attr_idx', var_attr_idx, 'var_attr_val', var_attr_val), JSON_OBJECT('var_check_r_id', var_check_r_id));
   LEAVE UpdateReservation_Label;
 END IF;
 
@@ -432,6 +453,7 @@ SELECT R_ID INTO var_check_r_id FROM reservation
 
 IF var_check_r_id = -1 THEN
   SELECT "Error: the customer does not have a seat on this flight";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_seatnum', var_seatnum, 'var_attr_idx', var_attr_idx, 'var_attr_val', var_attr_val), JSON_OBJECT('var_check_r_id', var_check_r_id));
   LEAVE UpdateReservation_Label;
 END IF;
 
@@ -449,10 +471,11 @@ ELSE
   WHERE R_ID = var_r_id AND R_C_ID = var_c_id AND R_F_ID = var_f_id;
 END IF;
   
+    INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'UpdateReservation', JSON_OBJECT('var_r_id', var_r_id, 'var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_seatnum', var_seatnum, 'var_attr_idx', var_attr_idx, 'var_attr_val', var_attr_val), JSON_OBJECT('var_check_r_id', var_check_r_id));
 END//
 DELIMITER ;
 
------ DeleteReservation transaction (procedure)
+-- DeleteReservation transaction (procedure)
 
 DROP PROCEDURE IF EXISTS DeleteReservation;
 DELIMITER //
@@ -475,6 +498,7 @@ END IF;
 
 IF var_c_id IS NULL OR LENGTH(var_c_id) = 0 THEN
   SELECT "Error: no customer record was found";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'DeleteReservation', JSON_OBJECT('var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_ff_c_id_str', var_ff_c_id_str, 'var_ff_al_id', var_ff_al_id), JSON_OBJECT('var_c_iattr00', var_c_iattr00, 'var_r_id', var_r_id, 'var_r_price', var_r_price));
   LEAVE DeleteReservation_Label;
 END IF;
 
@@ -484,6 +508,7 @@ SELECT C_IATTR00, R_ID, R_PRICE INTO var_r_id, var_c_iattr00, var_r_price
 
 IF var_r_price IS NULL THEN
   SELECT "Error: no reservation is found";
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'DeleteReservation', JSON_OBJECT('var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_ff_c_id_str', var_ff_c_id_str, 'var_ff_al_id', var_ff_al_id), JSON_OBJECT('var_r_price', var_r_price, 'var_c_iattr00', var_c_iattr00, 'var_r_id', var_r_id));
   LEAVE DeleteReservation_Label;
 END IF;
 
@@ -498,5 +523,6 @@ UPDATE customer2
 UPDATE frequent_flyer
   SET FF_IATTR10 = FF_IATTR10 - 1 WHERE FF_C_ID = var_c_id AND FF_AL_ID = var_ff_al_id;
 
+  INSERT INTO __ULTRAVERSE_PROCEDURE_HINT (callid, procname, args, vars) VALUES (UUID_SHORT(), 'DeleteReservation', JSON_OBJECT('var_f_id', var_f_id, 'var_c_id', var_c_id, 'var_c_id_str', var_c_id_str, 'var_ff_c_id_str', var_ff_c_id_str, 'var_ff_al_id', var_ff_al_id), JSON_OBJECT('var_c_iattr00', var_c_iattr00, 'var_r_id', var_r_id, 'var_r_price', var_r_price));
 END//
 DELIMITER ;
